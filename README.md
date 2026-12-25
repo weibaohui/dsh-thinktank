@@ -56,10 +56,21 @@ dsh plugin add @weibaohui/dsh-thinktank
 
 ## 技术说明
 
-- **host 半体**（`src/`）：纯 CJS 零运行时依赖。`models.js` 模型库前后端同源（client 经 esbuild 内联）；`prompt.js` 负责提示词构建与 `===MIND-JSON===` 标记协议的提取/校验（容忍代码围栏与尾随散文，id 白名单 + 长度钳制 + signal 枚举兜底）；`index.js` 提供路由（全部挂 `connection.requestRejection` 信任栅栏）、分批任务调度（并发池 + 12 分钟会话超时）与报告持久化（storageDomain 域 `dsh_thinktank`，域打不开退化内存并如实标注）
+- **host 半体**（`src/`）：纯 CJS 零运行时依赖。`models.js` 模型库前后端同源（client 经 esbuild 内联）；`prompt.js` 负责提示词构建与 `===MIND-JSON===` 标记协议的提取/校验（容忍代码围栏与尾随散文，id 白名单 + 长度钳制 + signal 枚举兜底）；`index.js` 提供路由（全部挂宿主鉴权栅栏：0.3.x 声明 `auth: 'required'` 并校验 owner peer，旧宿主回退 `connection.requestRejection`）、分批任务调度（并发池 + 12 分钟会话超时）与报告持久化（storageDomain 域 `dsh_thinktank`，域打不开退化内存并如实标注）
 - **client 半体**（`client/`）：React 函数组件，无 class 组件、渲染路径全 total 化；CSS 变量双主题
 - **AI 输出协议**：回复末尾 `===MIND-JSON===` + 单个 JSON 对象，解析失败 fail-safe（批次级降级，不废整份报告）
-- **测试**：25 个离线测试覆盖模型库完整性、协议容错、全部路由（含栅栏拦截断言）、分析流水线端到端（mock agents 模拟分批失败/综合失败）与重启读回持久化；`test/render-harness.html` 可在无宿主环境下用真实 Chrome 渲染面板
+- **测试**：43 个离线测试覆盖模型库完整性、协议容错、全部路由（含新旧宿主鉴权断言）、分析流水线端到端（mock agents 模拟分批失败/综合失败）与重启读回持久化；`test/render-harness.html` 可在无宿主环境下用真实 Chrome 渲染面板
+
+## 版本兼容性
+
+本插件与 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`@deepseek-ai/dsh`）的版本对应关系：
+
+| 插件版本 | 适配 dsh 版本 | 备注 |
+|---------|--------------|------|
+| 0.3.0 | 0.3.0-rc.4 | 2026-12-25 修复 issue #1：适配 DSH 0.3 宿主鉴权契约——路由声明 `auth: 'required'`，新宿主校验 owner peer（无/非 owner 403、中止 401、peer 属性读取异常 403，均返回非空 JSON），旧宿主保留 `connection.requestRejection` 回退（仅 `undefined` 放行，400–599 状态码保留，非法值/null 回落 403），新宿主路径不触碰 `connection` API；已在 @deepseek-ai/dsh@0.3.0-rc.4 隔离实例真机验证 API 200/401/403 与浏览器 UI |
+| 0.2.2 | 0.2.x 及更早 | 此前未维护版本兼容矩阵 |
+
+> **发版约定**：每次发布新版本时，请在上表追加一行，记录该插件版本实际验证所用的 `@deepseek-ai/dsh` 版本。`package.json` 的 `engines.dsh` 声明最低支持版本；本表记录实际验证版本，二者配合使用。
 
 ## 开发
 
